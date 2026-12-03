@@ -75,6 +75,8 @@ To build a package yourself, run `npm run package`, or use `npm run release -- p
      - Back up the Local database first
      - Delete Local files that aren't on Cloudways (on by default, like WP Engine)
 
+Once a site is linked, a small Cloudways logo appears next to its name in Local's sites list, and **Tools → Cloudways** shows a green check. Other ConnectLocal add-ons put their logos in the same spot, so a site linked to more than one host shows each logo side by side.
+
 Progress appears in Local's site overlay. When the transfer finishes, a banner reports success or the error.
 
 ### Pull a Cloudways site into a new Local site
@@ -157,7 +159,7 @@ A theme or plugin that you develop in another folder and symlink into the Local 
 - **Selective sync is files only.** Pick database transfers from the Push/Pull tabs.
 - **App listing:** apps are listed with the deprecated `GET /server` endpoint, because it is the only listing that includes each server's apps. If Cloudways removes it, switch to `/servers` + `/servers/{id}`.
 - **Multisite:** the domain columns in `wp_blogs` and `wp_site` are not rewritten.
-- **Windows:** password auth is not supported (use the SSH key option), and nothing has been tested on Windows.
+- **Windows:** password auth is not supported (use the SSH key option). A full pull has been run on Windows 11 with ConnectLocal for Pressable after the Windows path fixes; pushes haven't been tried on Windows.
 
 ## Development
 
@@ -199,7 +201,22 @@ lib/
   main/updater.js         checks GitHub releases and installs updates through Local's add-on installer
   renderer.js             hooks: Tools → Cloudways tab, header pull/push buttons, stylesheet
   renderer/components.js  React UI (plain React.createElement, no build step)
+  renderer/siteMarks.js   logo marks in Local's sites list, shared with other ConnectLocal add-ons by DOM convention
 ```
+
+### Sites-list marks (keep in sync across ConnectLocal add-ons)
+
+Local has no hook for its sites list, so `renderer/siteMarks.js` adds the host's logo to each linked site's row
+directly. Every ConnectLocal add-on carries its own copy of that file and follows the same convention, so their
+logos share one strip per row instead of colliding:
+
+- one `span[data-connectlocal-marks]` per row, right after the site name, created by whichever add-on needs it first
+  and removed by whichever add-on empties it;
+- one `span[data-connectlocal-host="<host>"]` per linked add-on inside it, in alphabetical order of the host key;
+- inline styles only, so a mark never relies on another add-on's stylesheet.
+
+A new host's add-on keeps `siteMarks.js` unchanged and only changes the `hostKey`, `label`, `color` and IPC channel
+it passes in from `renderer.js`. If the convention itself changes, change it in every add-on.
 
 ### Cloudways endpoints used
 
